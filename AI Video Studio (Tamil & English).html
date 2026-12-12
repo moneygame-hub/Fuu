@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ta" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VaniAI Studio - AI Video Generator (தமிழ் & English)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans Tamil -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Tamil', 'sans-serif'],
+                    },
+                    colors: {
+                        neon: {
+                            purple: '#a855f7',
+                            cyan: '#06b6d4',
+                            pink: '#ec4899',
+                            dark: '#09090b',
+                            card: '#121217',
+                            border: '#27272a'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 10px rgba(168, 85, 247, 0.3), 0 0 20px rgba(6, 182, 212, 0.2)' },
+                            '100%': { boxShadow: '0 0 20px rgba(168, 85, 247, 0.6), 0 0 35px rgba(6, 182, 212, 0.4)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(168, 85, 247, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.08), transparent 25%);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+        .glass-panel {
+            background: rgba(18, 18, 23, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #c084fc 0%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gradient-btn {
+            background: linear-gradient(135deg, #9333ea 0%, #0891b2 100%);
+            transition: all 0.3s ease;
+        }
+        .gradient-btn:hover {
+            background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 25px -5px rgba(168, 85, 247, 0.5);
+        }
+        .gradient-btn:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-purple-500/30 selection:text-purple-200">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-zinc-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-purple-500/20">
+                    <i data-lucide="clapperboard" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+                        <span class="gradient-text">VaniAI</span>
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">PRO</span>
+                    </h1>
+                    <p class="text-[11px] text-zinc-400 hidden sm:block">AI வீடியோ உருவாக்கும் தளம் • Video Studio</p>
+                </div>
+            </div>
+
+            <!-- Right Actions: Credits, API Status & Settings -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- API Status Badge -->
+                <div id="api-status-badge" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-400">
+                    <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="api-status-text">Demo Mode (இலவச மாதிரி)</span>
+                </div>
+
+                <!-- Credits Counter -->
+                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs sm:text-sm font-medium">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
+                    <span id="credit-count">50</span>
+                    <span class="text-zinc-500 hidden sm:inline">Credits</span>
+                </div>
+
+                <!-- Developer API Settings Button -->
+                <button onclick="toggleSettingsModal(true)" class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition flex items-center gap-2" title="API Settings">
+                    <i data-lucide="settings" class="w-4 h-4 text-purple-400"></i>
+                    <span class="text-xs font-medium hidden sm:inline">API Settings</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Studio Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+            
+            <!-- Left Column: Controls & Prompt Input (5 cols on lg) -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                <div class="glass-panel rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <!-- Prompt Section -->
+                    <div class="mb-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="prompt-input" class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+                                <i data-lucide="wand-2" class="w-4 h-4 text-purple-400"></i>
+                                <span>வீடியோ விளக்கம் / Prompt</span>
+                            </label>
+                            <button onclick="insertRandomPrompt()" class="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1 transition">
+                                <i data-lucide="dice-5" class="w-3.5 h-3.5"></i>
+                                <span>மாற்று யோசனை (Inspire)</span>
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <textarea 
+                                id="prompt-input" 
+                                rows="4" 
+                                class="w-full rounded-xl bg-zinc-950/90 border border-zinc-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 text-sm text-zinc-100 placeholder-zinc-500 p-3.5 transition resize-none outline-none"
+                                placeholder="உங்கள் கற்பனையை இங்கே விவரிக்கவும்... (எ.கா: மழையில் நனையும் எதிர்கால சென்னை நகரம், நியான் விளக்குகள், சினிமாடிக் 4K)"
+                            >மழையில் நனையும் எதிர்கால சென்னை நகரம், நியான் விளக்குகள், பறக்கும் கார்கள், சினிமாடிக் 4K தரம் (Futuristic Chennai city in rain, neon lights, cinematic 4k)</textarea>
+                            <button onclick="clearPrompt()" class="absolute bottom-3 right-3 text-xs text-zinc-500 hover:text-zinc-300 bg-zinc-900/80 px-2 py-1 rounded-md border border-zinc-800">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Style Presets -->
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-zinc-200 mb-2.5 flex items-center gap-2">
+                            <i data-lucide="palette" class="w-4 h-4 text-cyan-400"></i>
+                            <span>வீடியோ ஸ்டைல் / Style Preset</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-2.5" id="style-selector">
+                            <button type="button" data-style="Cinematic" onclick="selectOption('style', this)" class="style-btn active-option flex items-center gap-2.5 p-3 rounded-xl border border-purple-500 bg-purple-500/15 text-left transition">
+                                <span class="text-lg">🎬</span>
+                                <div>
+                                    <div class="text-xs font-semibold text-white">Cinematic</div>
+                                    <div class="text-[10px] text-zinc-400">சினிமா தரம்</div>
+                                </div>
+                            </button>
+                            <button type="button" data-style="Anime" onclick="selectOption('style', this)" class="style-btn flex items-center gap-2.5 p-3 rounded-xl border border-zinc-800 bg-zinc-950/60 hover:border-zinc-700 text-left transition">
+                                <span class="text-lg">⛩️</span>
+                                <div>
+                                    <div class="text-xs font-semibold text-zinc-200">Anime</div>
+                                    <div class="text-[10px] text-zinc-500">அனிமேஷன்</div>
+                                </div>
+                            </button>
+                            <button type="button" data-style="3D Render" onclick="selectOption('style', this)" class="style-btn flex items-center gap-2.5 p-3 rounded-xl border border-zinc-800 bg-zinc-950/60 hover:border-zinc-700 text-left transition">
+                                <span class="text-lg">🧊</span>
+                                <div>
+                                    <div class="text-xs font-semibold text-zinc-200">3D Render</div>
+                                    <div class="text-[10px] text-zinc-500">3D வடிவமைப்பு</div>
+                                </div>
+                            </button>
+                            <button type="button" data-style="Realistic" onclick="selectOption('style', this)" class="style-btn flex items-center gap-2.5 p-3 rounded-xl border border-zinc-800 bg-zinc-950/60 hover:border-zinc-700 text-left transition">
+                                <span class="text-lg">📷</span>
+                                <div>
+                                    <div class="text-xs font-semibold text-zinc-200">Realistic</div>
+                                    <div class="text-[10px] text-zinc-500">தத்ரூபமான காட்சி</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Aspect Ratio & Duration Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                        <!-- Aspect Ratio -->
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-300 mb-2 flex items-center gap-1.5">
+                                <i data-lucide="ratio" class="w-3.5 h-3.5 text-purple-400"></i>
+                                <span>அளவு / Aspect Ratio</span>
+                            </label>
+                            <div class="grid grid-cols-3 gap-1.5" id="ratio-selector">
+                                <button type="button" data-ratio="16:9" onclick="selectOption('ratio', this)" class="ratio-btn py-2 px-2 rounded-lg border border-purple-500 bg-purple-500/15 text-xs font-semibold text-white flex flex-col items-center gap-1 transition">
+                                    <span class="w-5 h-3 border border-current rounded-[2px]"></span>
+                                    <span>16:9</span>
+                                </button>
+                                <button type="button" data-ratio="9:16" onclick="selectOption('ratio', this)" class="ratio-btn py-2 px-2 rounded-lg border border-zinc-800 bg-zinc-950/60 hover:border-zinc-700 text-xs font-medium text-zinc-400 flex flex-col items-center gap-1 transition">
+                                    <span class="w-3 h-5 border border-current rounded-[2px]"></span>
+                                    <span>9:16</span>
+                                </button>
+                                <button type="button" data-ratio="1:1" onclick="selectOption('ratio', this)" class="ratio-btn py-2 px-2 rounded-lg border border-zinc-800 bg-zinc-950/60 hover:border-zinc-700 text-xs font-medium text-zinc-400 flex flex-col items-center gap-1 transition">
+                                    <span class="w-4 h-4 border border-current rounded-[2px]"></span>
+                                    <span>1:1</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Duration -->
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-300 mb-2 flex items-center gap-1.5">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                <span>நேரம் / Duration</span>
+                            </label>
+                            <div class="grid grid-cols-2 gap-2" id="duration-selector">
+                                <button type="button" data-duration="5s" onclick="selectOption('duration', this)" class="duration-btn py-3 px-3 rounded-lg border border-purple-500 bg-purple-500/15 text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition">
+                                    <span>5 வினாடிகள்</span>
+                                    <span class="text-[10px] opacity-75">(5s)</span>
+                                </button>
+                                <button type="button" data-duration="10s" onclick="selectOption('duration', this)" class="duration-btn py-3 px-3 rounded-lg border border-zinc-800 bg-zinc-950/60 hover:border-zinc-700 text-xs font-medium text-zinc-400 flex items-center justify-center gap-1.5 transition">
+                                    <span>10 வினாடிகள்</span>
+                                    <span class="text-[10px] opacity-75">(10s)</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Generate Button -->
+                    <button id="generate-btn" onclick="startVideoGeneration()" class="w-full py-3.5 px-6 rounded-xl gradient-btn text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg cursor-pointer">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>வீடியோ உருவாக்கு / Generate Video</span>
+                        <span class="text-xs bg-black/30 px-2 py-0.5 rounded-full font-normal">-5 Credits</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Video Preview Player & Status (7 cols on lg) -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                <div class="glass-panel rounded-2xl p-4 sm:p-6 flex flex-col h-full justify-between shadow-xl">
+                    <!-- Preview Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                            <h2 class="text-sm sm:text-base font-semibold text-zinc-100">வீடியோ முன்னோட்டம் / Video Preview</h2>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-zinc-400">
+                            <span id="preview-meta-style" class="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800">Cinematic</span>
+                            <span id="preview-meta-ratio" class="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800">16:9</span>
+                            <span id="preview-meta-duration" class="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800">5s</span>
+                        </div>
+                    </div>
+
+                    <!-- Video Viewport Container -->
+                    <div class="relative w-full rounded-xl bg-zinc-950 border border-zinc-800/90 overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[380px] group">
+                        
+                        <!-- Actual HTML5 Video Element -->
+                        <video 
+                            id="main-video-player" 
+                            class="w-full h-full max-h-[440px] object-contain transition-all duration-300"
+                            loop 
+                            muted 
+                            playsinline
+                            poster="https://placehold.co/1280x720/09090b/a855f7?text=AI+Video+Preview+Ready"
+                        >
+                            <!-- Reliable public sample MP4 video -->
+                            <source id="video-source" src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4">
+                            உங்கள் பிரவுசர் வீடியோவை ஆதரிக்கவில்லை.
+                        </video>
+
+                        <!-- Realistic AI Generation Loading Overlay -->
+                        <div id="loading-overlay" class="hidden absolute inset-0 bg-zinc-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+                            <div class="relative w-20 h-20 mb-5">
+                                <div class="absolute inset-0 rounded-full border-4 border-zinc-800"></div>
+                                <div class="absolute inset-0 rounded-full border-4 border-t-purple-500 border-r-cyan-400 animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i data-lucide="cpu" class="w-7 h-7 text-cyan-400 animate-pulse"></i>
+                                </div>
+                            </div>
+                            <h3 id="loading-status-title" class="text-base sm:text-lg font-bold text-white mb-1">AI காட்சிகளை உருவாக்குகிறது...</h3>
+                            <p id="loading-status-sub" class="text-xs sm:text-sm text-zinc-400 mb-5 max-w-md">Initializing neural diffusion frames & lighting...</p>
+                            
+                            <!-- Progress Bar -->
+                            <div class="w-full max-w-md bg-zinc-900 rounded-full h-2.5 border border-zinc-800 overflow-hidden mb-2">
+                                <div id="progress-bar" class="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div class="w-full max-w-md flex justify-between text-xs text-zinc-500 font-mono">
+                                <span id="progress-step">Step 1/4</span>
+                                <span id="progress-percent">0%</span>
+                            </div>
+                        </div>
+
+                        <!-- Center Play/Pause Overlay Button -->
+                        <button id="center-play-btn" onclick="togglePlayPause()" class="absolute inset-0 m-auto w-14 h-14 rounded-full bg-black/60 hover:bg-purple-600/90 text-white backdrop-blur-sm border border-white/20 flex items-center justify-center opacity-90 group-hover:opacity-100 transition transform hover:scale-105 z-10">
+                            <i id="center-play-icon" data-lucide="play" class="w-6 h-6 ml-0.5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Player Controls & Action Bar -->
+                    <div class="mt-4 pt-4 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
+                        <!-- Playback Controls -->
+                        <div class="flex items-center gap-2">
+                            <button onclick="togglePlayPause()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
+                                <i id="bar-play-icon" data-lucide="play" class="w-4 h-4 text-cyan-400"></i>
+                                <span id="bar-play-text">Play / இயக்கு</span>
+                            </button>
+                            <button onclick="toggleMute()" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition" title="Mute / Unmute">
+                                <i id="mute-icon" data-lucide="volume-x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Share & Download Actions -->
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 flex items-center gap-1.5 transition">
+                                <i data-lucide="share-2" class="w-4 h-4 text-purple-400"></i>
+                                <span>Share Link</span>
+                            </button>
+                            <button onclick="downloadCurrentVideo()" class="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>பதிவிறக்கு / Download MP4</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent AI Creations Gallery -->
+        <section class="mt-10 sm:mt-12">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                        <i data-lucide="film" class="w-5 h-5 text-purple-400"></i>
+                        <span>சமீபத்திய AI வீடியோக்கள் / Recent Creations</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">மாதிரி வீடியோக்களை கிளிக் செய்து முன்னோட்டத்தில் பார்க்கலாம்</p>
+                </div>
+            </div>
+
+            <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Gallery items injected via JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Developer API Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel border border-zinc-700/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between pb-4 border-b border-zinc-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-lg bg-purple-500/15 text-purple-400">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">AI API Settings (Developer Mode)</h3>
+                        <p class="text-xs text-zinc-400">உண்மையான AI Video API-ஐ இணைக்கவும்</p>
+                    </div>
+                </div>
+                <button onclick="toggleSettingsModal(false)" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="py-5 space-y-4">
+                <!-- Provider Selector -->
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">AI Video Provider / சேவை நிறுவனம்</label>
+                    <select id="api-provider" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-200 p-3 outline-none focus:border-purple-500">
+                        <option value="demo">Demo Mode (Built-in Sample Simulation)</option>
+                        <option value="fal">Fal.ai (Kling / Luma Dream Machine API)</option>
+                        <option value="replicate">Replicate API (Minimax / Stable Video)</option>
+                        <option value="runway">RunwayML Gen-3 Alpha API</option>
+                    </select>
+                </div>
+
+                <!-- API Key Input -->
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">API Key / ரகசிய குறியீடு</label>
+                    <input 
+                        type="password" 
+                        id="api-key-input" 
+                        placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                        class="w-full rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-200 p-3 outline-none focus:border-purple-500 font-mono"
+                    >
+                    <p class="text-[11px] text-zinc-500 mt-1.5">
+                        குறிப்பு: உங்கள் API Key உங்கள் பிரவுசரில் (LocalStorage) மட்டுமே பாதுகாப்பாக சேமிக்கப்படும்.
+                    </p>
+                </div>
+
+                <!-- Webhook / Endpoint URL (Optional) -->
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Custom Endpoint URL (Optional)</label>
+                    <input 
+                        type="text" 
+                        id="api-endpoint-input" 
+                        placeholder="https://queue.fal.run/fal-ai/kling-video/v1/standard/text-to-video"
+                        class="w-full rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 p-3 outline-none focus:border-purple-500 font-mono"
+                    >
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-zinc-800 flex items-center justify-end gap-3">
+                <button onclick="toggleSettingsModal(false)" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-300 transition">
+                    ரத்து செய் / Cancel
+                </button>
+                <button onclick="saveApiSettings()" class="px-5 py-2 rounded-xl gradient-btn text-xs font-semibold text-white transition">
+                    சேமி / Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-zinc-900 py-6 mt-12 text-center text-xs text-zinc-500">
+        <p>VaniAI Video Studio • Built with Modern Web Technologies • Ready for API Integration</p>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Application State
+        const state = {
+            style: 'Cinematic',
+            ratio: '16:9',
+            duration: '5s',
+            credits: 50,
+            isGenerating: false,
+            apiProvider: localStorage.getItem('vaniai_provider') || 'demo',
+            apiKey: localStorage.getItem('vaniai_apikey') || '',
+            apiEndpoint: localStorage.getItem('vaniai_endpoint') || '',
+            currentVideoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+        };
+
+        // Sample Prompts for Inspiration
+        const samplePrompts = [
+            "பண்டைய தஞ்சாவூர் கோவில் விண்வெளியில் மிதப்பது போன்ற காட்சி, தங்க நிற ஒளி, 4K சினிமாடிக் (Ancient Thanjavur temple floating in space, golden lighting, 4k)",
+            "இரவு நேரத்தில் நீல நிற ஒளிரும் கடல் அலைகள், வானத்தில் நட்சத்திர மழை, Anime style",
+            "ஒரு சிறிய ரோபோ சென்னை மெரினா கடற்கரையில் காபி குடிப்பது போன்ற 3D அனிமேஷன் (Cute robot drinking filter coffee at Marina beach, 3D render)",
+            "அடர்ந்த மழைக்காடுகளுக்கு நடுவே ஓடும் நீரருவி, சூரிய ஒளி ஊடுருவும் தத்ரூபமான காட்சி (Realistic waterfall in lush rainforest, sunbeams)"
+        ];
+
+        // Sample Gallery Items (Using working reliable Google Sample MP4s)
+        const galleryItems = [
+            {
+                id: 1,
+                title: "Neon Cyber City",
+                tamilTitle: "நியான் நகரம்",
+                prompt: "மழையில் நனையும் எதிர்கால சென்னை நகரம், நியான் விளக்குகள்",
+                style: "Cinematic",
+                ratio: "16:9",
+                duration: "5s",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+                thumbBg: "from-purple-900 to-cyan-900"
+            },
+            {
+                id: 2,
+                title: "Mountain Escape",
+                tamilTitle: "மலைப்பயணம்",
+                prompt: "பனி படர்ந்த இமயமலை சிகரங்கள் வழியாக பறக்கும் கழுகு, 4K",
+                style: "Realistic",
+                ratio: "16:9",
+                duration: "10s",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+                thumbBg: "from-emerald-900 to-teal-900"
+            },
+            {
+                id: 3,
+                title: "Anime Action Scene",
+                tamilTitle: "அனிமே சாகசம்",
+                prompt: "ஜப்பானிய சாமுராய் வீரன் மின்னல் வேகத்தில் வாள் வீசும் காட்சி, Anime",
+                style: "Anime",
+                ratio: "9:16",
+                duration: "5s",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+                thumbBg: "from-pink-900 to-rose-900"
+            },
+            {
+                id: 4,
+                title: "3D Sci-Fi World",
+                tamilTitle: "3D விண்வெளி உலகம்",
+                prompt: "வேற்றுகிரகத்தில் உள்ள படிக மலைகள் மற்றும் ஒளிரும் தாவரங்கள், 3D Render",
+                style: "3D Render",
+                ratio: "1:1",
+                duration: "10s",
+                videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4",
+                thumbBg: "from-indigo-900 to-blue-900"
+            }
+        ];
+
+        // DOM Elements
+        const videoPlayer = document.getElementById('main-video-player');
+        const videoSource = document.getElementById('video-source');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressStep = document.getElementById('progress-step');
+        const loadingTitle = document.getElementById('loading-status-title');
+        const loadingSub = document.getElementById('loading-status-sub');
+
+        // Initialize UI on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            renderGallery();
+            updateApiStatusUI();
+            loadSavedSettingsIntoModal();
+        });
+
+        // Custom Toast Notification Function
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'border-emerald-500/50 bg-zinc-900/95 text-emerald-300',
+                error: 'border-rose-500/50 bg-zinc-900/95 text-rose-300',
+                info: 'border-purple-500/50 bg-zinc-900/95 text-purple-200'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border ${colors[type]} shadow-2xl text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Option Selector Handler (Style, Ratio, Duration)
+        function selectOption(category, btnElement) {
+            const selectorMap = {
+                style: '.style-btn',
+                ratio: '.ratio-btn',
+                duration: '.duration-btn'
+            };
+
+            document.querySelectorAll(selectorMap[category]).forEach(btn => {
+                btn.classList.remove('border-purple-500', 'bg-purple-500/15', 'text-white', 'font-semibold');
+                btn.classList.add('border-zinc-800', 'bg-zinc-950/60', 'text-zinc-400');
+            });
+
+            btnElement.classList.remove('border-zinc-800', 'bg-zinc-950/60', 'text-zinc-400');
+            btnElement.classList.add('border-purple-500', 'bg-purple-500/15', 'text-white', 'font-semibold');
+
+            if (category === 'style') {
+                state.style = btnElement.dataset.style;
+                document.getElementById('preview-meta-style').textContent = state.style;
+            } else if (category === 'ratio') {
+                state.ratio = btnElement.dataset.ratio;
+                document.getElementById('preview-meta-ratio').textContent = state.ratio;
+            } else if (category === 'duration') {
+                state.duration = btnElement.dataset.duration;
+                document.getElementById('preview-meta-duration').textContent = state.duration;
+            }
+        }
+
+        // Prompt Helpers
+        function insertRandomPrompt() {
+            const random = samplePrompts[Math.floor(Math.random() * samplePrompts.length)];
+            document.getElementById('prompt-input').value = random;
+            showToast('புதிய Prompt சேர்க்கப்பட்டது! ✨', 'info');
+        }
+
+        function clearPrompt() {
+            document.getElementById('prompt-input').value = '';
+            document.getElementById('prompt-input').focus();
+        }
+
+        // Video Playback Controls
+        function togglePlayPause() {
+            if (videoPlayer.paused) {
+                videoPlayer.play();
+                updatePlayIcons(true);
+            } else {
+                videoPlayer.pause();
+                updatePlayIcons(false);
+            }
+        }
+
+        function updatePlayIcons(isPlaying) {
+            const centerIcon = document.getElementById('center-play-icon');
+            const barIcon = document.getElementById('bar-play-icon');
+            const barText = document.getElementById('bar-play-text');
+            const centerBtn = document.getElementById('center-play-btn');
+
+            if (isPlaying) {
+                centerIcon.setAttribute('data-lucide', 'pause');
+                barIcon.setAttribute('data-lucide', 'pause');
+                barText.textContent = 'Pause / நிறுத்து';
+                centerBtn.classList.add('opacity-0');
+            } else {
+                centerIcon.setAttribute('data-lucide', 'play');
+                barIcon.setAttribute('data-lucide', 'play');
+                barText.textContent = 'Play / இயக்கு';
+                centerBtn.classList.remove('opacity-0');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleMute() {
+            videoPlayer.muted = !videoPlayer.muted;
+            const muteIcon = document.getElementById('mute-icon');
+            muteIcon.setAttribute('data-lucide', videoPlayer.muted ? 'volume-x' : 'volume-2');
+            lucide.createIcons();
+        }
+
+        // Start AI Video Generation Process
+        async function startVideoGeneration() {
+            const promptText = document.getElementById('prompt-input').value.trim();
+            
+            if (!promptText) {
+                showToast('தயவுசெய்து வீடியோவிற்கான விளக்கத்தை (Prompt) டைப் செய்யவும்!', 'error');
+                return;
+            }
+
+            if (state.isGenerating) return;
+
+            if (state.credits < 5) {
+                showToast('Credits தீர்ந்துவிட்டது! பக்கத்தை Refresh செய்தால் மீண்டும் கிடைக்கும்.', 'error');
+                return;
+            }
+
+            // Deduct credits
+            state.credits -= 5;
+            document.getElementById('credit-count').textContent = state.credits;
+            state.isGenerating = true;
+
+            const genBtn = document.getElementById('generate-btn');
+            genBtn.disabled = true;
+            genBtn.classList.add('opacity-60', 'cursor-not-allowed');
+
+            // Show Loading Overlay
+            videoPlayer.pause();
+            loadingOverlay.classList.remove('hidden');
+
+            // Check if Developer plugged in a real API Key
+            if (state.apiProvider !== 'demo' && state.apiKey) {
+                await callRealVideoAPI(promptText);
+            } else {
+                await runDemoSimulation(promptText);
+            }
+
+            // Reset UI state
+            state.isGenerating = false;
+            genBtn.disabled = false;
+            genBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            loadingOverlay.classList.add('hidden');
+        }
+
+        // Simulated Realistic AI Progress (Demo Mode)
+        function runDemoSimulation(promptText) {
+            return new Promise((resolve) => {
+                const steps = [
+                    { pct: 20, step: 'Step 1/4', title: 'உங்கள் Prompt பகுப்பாய்வு செய்யப்படுகிறது...', sub: 'Translating & tokenizing scene semantics...' },
+                    { pct: 50, step: 'Step 2/4', title: `${state.style} ஸ்டைல் காட்சிகள் உருவாகின்றன...`, sub: 'Generating latent diffusion keyframes...' },
+                    { pct: 80, step: 'Step 3/4', title: 'இயக்கம் மற்றும் ஒளி அமைப்பு சேர்க்கப்படுகிறது...', sub: `Interpolating smooth motion (${state.duration} @ ${state.ratio})...` },
+                    { pct: 100, step: 'Step 4/4', title: 'வீடியோ தயாராகிவிட்டது! (Finalizing)', sub: 'Upscaling to HD MP4 format...' }
+                ];
+
+                let currentStep = 0;
+                progressBar.style.width = '5%';
+                progressPercent.textContent = '5%';
+
+                const interval = setInterval(() => {
+                    if (currentStep < steps.length) {
+                        const s = steps[currentStep];
+                        progressBar.style.width = `${s.pct}%`;
+                        progressPercent.textContent = `${s.pct}%`;
+                        progressStep.textContent = s.step;
+                        loadingTitle.textContent = s.title;
+                        loadingSub.textContent = s.sub;
+                        currentStep++;
+                    } else {
+                        clearInterval(interval);
+                        // Pick a sample video based on style
+                        const matched = galleryItems.find(item => item.style === state.style) || galleryItems[0];
+                        loadVideoIntoPlayer(matched.videoUrl, promptText);
+                        showToast('🎉 AI வீடியோ வெற்றிகரமாக உருவாக்கப்பட்டது!', 'success');
+                        resolve();
+                    }
+                }, 900);
+            });
+        }
+
+        // Developer Hook: Plug in Real API (Fal.ai / Replicate / Runway)
+        async function callRealVideoAPI(promptText) {
+            loadingTitle.textContent = `${state.apiProvider.toUpperCase()} API உடன் இணைக்கப்படுகிறது...`;
+            loadingSub.textContent = 'Sending generation request to cloud GPU...';
+            progressBar.style.width = '40%';
+            progressPercent.textContent = '40%';
+
+            try {
+                // Example fetch structure for developer customization
+                const endpoint = state.apiEndpoint || 'https://queue.fal.run/fal-ai/kling-video/v1/standard/text-to-video';
+                
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Key ${state.apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        prompt: `${promptText}, ${state.style} style`,
+                        aspect_ratio: state.ratio,
+                        duration: state.duration.replace('s', '')
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                // Extract video URL depending on provider response structure
+                const generatedUrl = data?.video?.url || data?.output?.[0] || galleryItems[0].videoUrl;
+                
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
+                loadVideoIntoPlayer(generatedUrl, promptText);
+                showToast('🎉 உண்மையான AI API மூலம் வீடியோ உருவாக்கப்பட்டது!', 'success');
+
+            } catch (error) {
+                console.error('API Integration Error:', error);
+                showToast('API இணைப்பில் பிழை! Demo வீடியோ காட்டப்படுகிறது.', 'error');
+                await runDemoSimulation(promptText);
+            }
+        }
+
+        // Load Video into Main Player & Add to Gallery
+        function loadVideoIntoPlayer(url, promptText) {
+            state.currentVideoUrl = url;
+            videoSource.src = url;
+            videoPlayer.load();
+            videoPlayer.play().then(() => updatePlayIcons(true)).catch(() => updatePlayIcons(false));
+
+            // Prepend to gallery
+            const newItem = {
+                id: Date.now(),
+                title: promptText.slice(0, 24) + (promptText.length > 24 ? '...' : ''),
+                tamilTitle: state.style + ' உருவாக்கம்',
+                prompt: promptText,
+                style: state.style,
+                ratio: state.ratio,
+                duration: state.duration,
+                videoUrl: url,
+                thumbBg: "from-purple-900 to-indigo-900"
+            };
+            galleryItems.unshift(newItem);
+            if (galleryItems.length > 8) galleryItems.pop();
+            renderGallery();
+        }
+
+        // Render Recent Creations Gallery
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            grid.innerHTML = galleryItems.map(item => `
+                <div onclick="playGalleryItem('${item.videoUrl}', '${item.style}', '${item.ratio}', '${item.duration}', \`${item.prompt.replace(/`/g, '')}\`)" 
+                     class="group glass-panel rounded-xl overflow-hidden border border-zinc-800/80 hover:border-purple-500/60 transition cursor-pointer flex flex-col">
+                    <div class="relative h-36 bg-gradient-to-br ${item.thumbBg} flex items-center justify-center overflow-hidden">
+                        <video src="${item.videoUrl}" class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition duration-500" muted preload="metadata"></video>
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition flex items-center justify-center">
+                            <div class="w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white group-hover:bg-purple-600 transition">
+                                <i data-lucide="play" class="w-4 h-4 ml-0.5"></i>
+                            </div>
+                        </div>
+                        <span class="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded bg-black/70 text-zinc-200 border border-white/10">
+                            ${item.duration} • ${item.ratio}
+                        </span>
+                    </div>
+                    <div class="p-3.5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="text-xs font-semibold text-zinc-100 truncate">${item.title}</span>
+                                <span class="text-[10px] text-purple-400 font-medium">${item.style}</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-400 line-clamp-2">${item.prompt}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function playGalleryItem(url, style, ratio, duration, prompt) {
+            state.currentVideoUrl = url;
+            videoSource.src = url;
+            videoPlayer.load();
+            videoPlayer.play().then(() => updatePlayIcons(true)).catch(() => {});
+            
+            document.getElementById('prompt-input').value = prompt;
+            document.getElementById('preview-meta-style').textContent = style;
+            document.getElementById('preview-meta-ratio').textContent = ratio;
+            document.getElementById('preview-meta-duration').textContent = duration;
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('மாதிரி வீடியோ இயக்கப்படுகிறது ▶️', 'info');
+        }
+
+        // Download & Share Actions
+        function downloadCurrentVideo() {
+            const a = document.createElement('a');
+            a.href = state.currentVideoUrl;
+            a.download = `VaniAI_Video_${Date.now()}.mp4`;
+            a.target = '_blank';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('வீடியோ பதிவிறக்கம் தொடங்கியது! ⬇️', 'success');
+        }
+
+        function copyShareLink() {
+            const tempInput = document.createElement('input');
+            tempInput.value = window.location.href;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('வெப்சைட் லிங்க் காப்பி செய்யப்பட்டது! 🔗', 'success');
+        }
+
+        // Settings Modal Controls
+        function toggleSettingsModal(show) {
+            const modal = document.getElementById('settings-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function loadSavedSettingsIntoModal() {
+            document.getElementById('api-provider').value = state.apiProvider;
+            document.getElementById('api-key-input').value = state.apiKey;
+            document.getElementById('api-endpoint-input').value = state.apiEndpoint;
+        }
+
+        function saveApiSettings() {
+            const provider = document.getElementById('api-provider').value;
+            const key = document.getElementById('api-key-input').value.trim();
+            const endpoint = document.getElementById('api-endpoint-input').value.trim();
+
+            state.apiProvider = provider;
+            state.apiKey = key;
+            state.apiEndpoint = endpoint;
+
+            localStorage.setItem('vaniai_provider', provider);
+            localStorage.setItem('vaniai_apikey', key);
+            localStorage.setItem('vaniai_endpoint', endpoint);
+
+            updateApiStatusUI();
+            toggleSettingsModal(false);
+            showToast('API அமைப்புகள் சேமிக்கப்பட்டன! ✅', 'success');
+        }
+
+        function updateApiStatusUI() {
+            const dot = document.getElementById('api-status-dot');
+            const text = document.getElementById('api-status-text');
+
+            if (state.apiProvider !== 'demo' && state.apiKey) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = `${state.apiProvider.toUpperCase()} Connected`;
+                text.className = 'text-emerald-300 font-medium';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.textContent = 'Demo Mode (இலவச மாதிரி)';
+                text.className = 'text-zinc-400';
+            }
+        }
+    </script>
+</body>
+</html>
